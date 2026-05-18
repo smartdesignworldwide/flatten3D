@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(conda env:*)",
+      "Read(//c/Users/boris/.claude/projects/c--Users-boris-Repos-bk-flatten3d/memory//**)",
+      "WebFetch(domain:hub.docker.com)",
+      "WebFetch(domain:github.com)",
+      "WebSearch",
+      "PowerShell(Select-String -Path \"c:\\\\Users\\\\bkon\\\\Repos\\\\bk\\\\flatten3d\\\\data\\\\test-ui-board\\\\rhino_fix\\\\PHY_UI_1-1_from-rihino.stp\" -Pattern \"= [A-Z_]+\\\\\\(\" | ForEach-Object { $_.Matches[0].Value } | Sort-Object | Group-Object | Sort-Object Count -Descending | Select-Object -First 30 | Format-Table Count, Name -AutoSize)",
+      "PowerShell(Rename-Item *)"
+    ]
+  }
+}

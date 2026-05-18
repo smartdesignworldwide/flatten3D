@@ -1,0 +1,13 @@
+.git
+.claude
+source
+data
+output
+build
+dist
+dev
+*.spec
+env.yml
+*.pyc
+__pycache__
+*.md

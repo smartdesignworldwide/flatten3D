@@ -1,0 +1,29 @@
+# ---------------------------------------------------------------------------
+# flatten3d — docker-compose
+#
+# Tested with Synology DS1621 Container Manager (Docker Compose V2).
+#
+# Usage:
+#   docker compose up -d --build
+#
+# The service is reachable at http://<host>:8443 (HTTP, internal only).
+# For HTTPS access, configure a DSM reverse proxy: HTTPS 8443 (external) → HTTP localhost:8443.
+# Change the left side of the port mapping to use a different host port.
+# ---------------------------------------------------------------------------
+version: "3.8"
+
+services:
+  flatten3d:
+    build: .
+    image: flatten3d:latest
+    container_name: flatten3d
+    restart: unless-stopped
+    ports:
+      - "8443:5000"
+    environment:
+      - PORT=5000
+    # Temporary job files live inside the container; no persistent volume needed
+    # because processed files are deleted after each download.
+    # Uncomment the block below only if you want to keep a shared tmp dir on the host:
+    # volumes:
+    #   - /volume1/docker/flatten3d/tmp:/tmp/flatten3d_jobs

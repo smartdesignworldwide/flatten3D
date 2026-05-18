@@ -1,0 +1,7 @@
+name: flatten3d
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - pythonocc-core
+  - flask

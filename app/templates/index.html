@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STEP File Flattener</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: #1a1d27;
+      border-bottom: 1px solid #2d3148;
+      padding: 1.25rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    header svg { flex-shrink: 0; }
+
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: #f0f4ff;
+    }
+
+    header p {
+      font-size: 0.8rem;
+      color: #7b82a8;
+      margin-top: 0.1rem;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .card {
+      background: #1a1d27;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      padding: 2.5rem 2.25rem;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .card h2 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #c8d0f0;
+      margin-bottom: 1.5rem;
+    }
+
+    /* ---- Drop zone ---- */
+    .drop-zone {
+      border: 2px dashed #3a3f60;
+      border-radius: 8px;
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      position: relative;
+    }
+
+    .drop-zone:hover,
+    .drop-zone.dragover {
+      border-color: #6c7bdb;
+      background: rgba(108, 123, 219, 0.06);
+    }
+
+    .drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .drop-zone .icon {
+      font-size: 2.5rem;
+      margin-bottom: 0.75rem;
+      line-height: 1;
+    }
+
+    .drop-zone .hint {
+      font-size: 0.9rem;
+      color: #7b82a8;
+    }
+
+    .drop-zone .hint strong {
+      color: #9da8e8;
+    }
+
+    .file-name {
+      margin-top: 0.9rem;
+      font-size: 0.85rem;
+      color: #a0aacc;
+      min-height: 1.2em;
+      text-align: center;
+    }
+
+    /* ---- Submit button ---- */
+    .btn {
+      display: block;
+      width: 100%;
+      margin-top: 1.5rem;
+      padding: 0.8rem 1.25rem;
+      background: #4c5ddb;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s, opacity 0.2s;
+    }
+
+    .btn:hover { background: #5a6de0; }
+    .btn:disabled { opacity: 0.5; cursor: default; }
+
+    /* ---- Download section ---- */
+    .download-box {
+      background: rgba(72, 187, 120, 0.1);
+      border: 1px solid #2d6a4a;
+      border-radius: 8px;
+      padding: 1.5rem;
+      text-align: center;
+    }
+
+    .download-box .check { font-size: 2.5rem; margin-bottom: 0.5rem; }
+
+    .download-box p {
+      font-size: 0.9rem;
+      color: #a8d5bc;
+      margin-bottom: 1.2rem;
+    }
+
+    .download-box p strong { color: #c6f6d5; }
+
+    .btn-download {
+      display: inline-block;
+      padding: 0.75rem 1.75rem;
+      background: #38a169;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+
+    .btn-download:hover { background: #48bb78; }
+
+    .try-again {
+      display: block;
+      margin-top: 1rem;
+      font-size: 0.82rem;
+      color: #7b82a8;
+      text-decoration: none;
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
+
+    .try-again:hover { color: #9da8e8; text-decoration: underline; }
+
+    /* ---- Error ---- */
+    .error-box {
+      background: rgba(229, 62, 62, 0.1);
+      border: 1px solid #7a2d2d;
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.875rem;
+      color: #fca5a5;
+    }
+
+    /* ---- Loading overlay ---- */
+    #loading-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 17, 23, 0.85);
+      z-index: 100;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.25rem;
+    }
+
+    #loading-overlay.active { display: flex; }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid #2d3148;
+      border-top-color: #6c7bdb;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #loading-overlay p {
+      color: #9da8e8;
+      font-size: 0.95rem;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1rem;
+      font-size: 0.75rem;
+      color: #3a3f60;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect width="28" height="28" rx="7" fill="#2d3580"/>
+    <path d="M8 10h12M8 14h8M8 18h10" stroke="#9da8e8" stroke-width="2" stroke-linecap="round"/>
+    <path d="M19 16l3 3-3 3" stroke="#6c7bdb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <div>
+    <h1>flatten3d</h1>
+    <p>STEP assembly flattener</p>
+  </div>
+</header>
+
+<main>
+  <div class="card">
+
+    {% if download_ready %}
+
+      <div class="download-box">
+        <div class="check">&#10003;</div>
+        <p>
+          Processed <strong>{{ count }}</strong> geometry item{{ 's' if count != 1 else '' }}.
+          Your file is ready.
+        </p>
+        <a class="btn-download" href="{{ url_for('download', job_id=job_id, filename=filename) }}">
+          Download {{ filename }}
+        </a>
+        <a class="try-again" href="/">Process another file</a>
+      </div>
+
+    {% else %}
+
+      <h2>Upload a STEP file to flatten</h2>
+
+      {% if error %}
+        <div class="error-box">{{ error }}</div>
+      {% endif %}
+
+      <form id="upload-form" method="POST" action="/process" enctype="multipart/form-data">
+
+        <div class="drop-zone" id="drop-zone">
+          <input type="file" name="file" id="file-input" accept=".step,.stp" required />
+          <div class="icon">&#128196;</div>
+          <div class="hint">
+            <strong>Choose a file</strong> or drag &amp; drop here<br/>
+            <span>.step / .stp &nbsp;&mdash;&nbsp; up to 500 MB</span>
+          </div>
+        </div>
+
+        <div class="file-name" id="file-name-label"></div>
+
+        <button class="btn" type="submit" id="submit-btn" disabled>
+          Upload &amp; Flatten
+        </button>
+
+      </form>
+
+    {% endif %}
+
+  </div>
+</main>
+
+<div id="loading-overlay">
+  <div class="spinner"></div>
+  <p>Flattening assembly&hellip; this may take a moment.</p>
+</div>
+
+<footer>flatten3d &mdash; pythonocc-core / AP214IS</footer>
+
+<script>
+  const input      = document.getElementById('file-input');
+  const label      = document.getElementById('file-name-label');
+  const submitBtn  = document.getElementById('submit-btn');
+  const dropZone   = document.getElementById('drop-zone');
+  const form       = document.getElementById('upload-form');
+  const overlay    = document.getElementById('loading-overlay');
+
+  if (input) {
+    input.addEventListener('change', () => {
+      const f = input.files[0];
+      label.textContent = f ? f.name : '';
+      submitBtn.disabled = !f;
+    });
+  }
+
+  if (dropZone) {
+    dropZone.addEventListener('dragover', e => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      const f = e.dataTransfer.files[0];
+      if (f) {
+        const dt = new DataTransfer();
+        dt.items.add(f);
+        input.files = dt.files;
+        label.textContent = f.name;
+        submitBtn.disabled = false;
+      }
+    });
+  }
+
+  if (form) {
+    form.addEventListener('submit', () => {
+      overlay.classList.add('active');
+      submitBtn.disabled = true;
+    });
+  }
+</script>
+
+</body>
+</html>
